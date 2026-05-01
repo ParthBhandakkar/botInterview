@@ -1,0 +1,46 @@
+Parth Bhandakkar
++91 9131796052 | bhandakkarparth@gmail.com | portfolio/parthbhandakkar | github.com/parthbhandakkar
+
+Education
+Indian Institute of Information Technology, Naya Raipur — Raipur, CG
+Bachelor of Technology in Electronics and Communication Engineering (Dec 2021 – Jul 2025)
+
+Experience
+
+Backend Developer | SKDIV | Remote (Jan 2025 – Present)
+- Architected microservices and Apache Kafka event-driven systems processing 5,000+ messages per day for enterprise integrations
+- Developed bidirectional RESTful APIs to synchronize Google Calendar, Google Tasks, and Apple Calendar
+- Implemented multi-factor authentication using JWT, OTP, and OAuth 2.0; achieved 90%+ code coverage via Pytest
+- Containerized 3 microservices using Docker and Kubernetes, optimizing CI/CD pipelines for zero-downtime deployments
+- Collaborated with a cross-functional team of 5 engineers to integrate NLP-based classification models into FastAPI services
+
+AI Engineer Intern | Devnullx | Remote (Jan 2024 – Jul 2024)
+- Created ETL/ELT data pipelines to ingest real-time market data from 4 exchanges using Python, Apache Kafka, and InfluxDB
+- Designed a deep learning pipeline for stock price forecasting, achieving 89% prediction accuracy
+- Deployed automation workflows on cloud VMs with retry mechanisms and checkpoint logic; configured Grafana monitoring dashboards
+- Presented research findings on transformer-based NLP models for financial sentiment analysis to stakeholders, improving signal quality by 15%
+
+Founder and CEO | WorkZera | Remote (May 2021 – Oct 2023)
+- Founded and scaled a B2B SaaS platform for remote team management, growing to 300+ active users
+- Led a team of 6 developers to deliver 10+ production-grade web applications using React.js, Node.js, and Apache Kafka
+- Directed CI/CD automation using Docker and GitHub Actions, reducing deployment time by 50%
+- Established ML-powered analytics dashboards with PostgreSQL and Redis caching, reducing query latency by 40%
+
+Projects
+
+AI Face Recognition and Photo Retrieval System | FastAPI, Deep Learning, FAISS, OpenCV, Docker (2024)
+- Launched an end-to-end retrieval pipeline to extract user-specific images from Google Drive and Google Photos
+- Orchestrated automation workflows using Workato integration recipes and custom API connectors for cloud storage
+- Achieved 94-97% face recognition accuracy using deep learning embeddings with FAISS vector similarity search
+
+Automated AI Trading Strategy Builder | FastAPI, PostgreSQL, Apache Kafka, InfluxDB (2025)
+- Engineered an automated ML engine for generating trading signals by integrating LLM services to learn strategies
+- Built a scalable backend using FastAPI and Kafka consumer microservices for live trading and data enrichment
+- Managed 1,000+ API requests per month with under 200ms average latency; stored logs in InfluxDB time-series database
+
+Technical Skills
+Languages: Python, JavaScript, SQL, HTML, CSS
+Frameworks: FastAPI, React.js, Node.js, Next.js, Flask, Langchain, Pytest
+Databases: PostgreSQL, MongoDB, MySQL, InfluxDB, Redis
+Developer Tools: Git, Docker, Kubernetes, GCP, Azure, AWS S3, GitHub Actions, CI/CD, Grafana
+Libraries: Apache Kafka, OpenCV, FAISS, Workato, OAuth 2.0, REST APIs, NumPy, pandas

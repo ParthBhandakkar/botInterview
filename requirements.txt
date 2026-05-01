@@ -1,0 +1,9 @@
+openai
+python-dotenv
+SpeechRecognition
+pyaudiowpatch
+keyboard
+Pillow
+groq
+deepgram-sdk
+websockets
