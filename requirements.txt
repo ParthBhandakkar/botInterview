@@ -7,3 +7,12 @@ Pillow
 groq
 deepgram-sdk
 websockets
+pyttsx3
+comtypes
+numpy>=1.26.4,<2
+opencv-python-headless==4.10.0.84
+pypdf
+pygments
+google-api-python-client
+google-auth-httplib2
+google-auth-oauthlib

@@ -1,0 +1,24 @@
+# Sidecar venv only (.venv-dots). Do not install these into overlay .venv.
+# Overlay keeps numpy 1.26 for OpenCV. GPU torch lives only in this sidecar.
+#
+# Install order (see setup_dots.bat):
+#   1. torch==2.8.0+cu126 + torchaudio==2.8.0+cu126 from pytorch cu126 index
+#   2. Windows pynini wheel, then WeTextProcessing --no-deps
+#   3. this file
+#   4. dots.tts==0.3.1 --no-deps  (skips Gradio, which the sidecar does not use)
+transformers>=4.57.0
+huggingface-hub
+loguru
+langcodes[data]
+einops
+librosa>=0.11.0
+soundfile>=0.13.1
+numpy>=2.2.6
+pydantic>=2.12.5,<3
+PyYAML>=6.0.3
+safetensors>=0.8.0
+torchdiffeq
+tqdm
+lingua-language-detector
+importlib_resources
+python-dotenv

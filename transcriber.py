@@ -3,14 +3,17 @@ transcriber.py — Real-time Speech-to-Text via Deepgram Streaming
 
 Uses Deepgram's Nova-3 model over WebSocket for sub-300ms latency transcription.
 Handles both interim (partial) and final results with smart pause detection.
-Falls back to Google Speech API if Deepgram is unavailable.
+There is no Google or Groq Whisper fallback.
 """
 
 import os
 import json
+import queue
 import time
 import threading
 import asyncio
+from urllib.parse import quote
+
 import websockets
 from dotenv import load_dotenv
 
@@ -18,6 +21,9 @@ load_dotenv()
 
 DEEPGRAM_API_KEY = os.getenv("DEEPGRAM_API_KEY", "")
 DEEPGRAM_WS_URL = "wss://api.deepgram.com/v1/listen"
+# Gate merges sentence finals into a paragraph. Keep STT cuts short (~1.5s).
+UTTERANCE_END_MS = 1500
+DEFAULT_PAUSE_S = 1.5
 
 
 class DeepgramTranscriber:
@@ -29,18 +35,21 @@ class DeepgramTranscriber:
     """
 
     def __init__(self, on_transcript=None, on_final_text=None, on_status=None,
-                 pause_threshold=2.0, source_label=""):
+                 pause_threshold=DEFAULT_PAUSE_S, source_label="", language="en",
+                 keyterms=None):
         self.on_transcript = on_transcript
         self.on_final_text = on_final_text
         self.on_status = on_status or print
         self.pause_threshold = pause_threshold
         self.source_label = source_label
+        self.language = language or "en"
+        self.keyterms = list(keyterms or [])
 
         self._ws = None
         self._running = False
         self._loop = None
         self._thread = None
-        self._send_queue = None
+        self._pcm_queue = queue.Queue(maxsize=64)
 
         self.accumulated_text = ""
         self.last_speech_time = time.time()
@@ -52,16 +61,20 @@ class DeepgramTranscriber:
         """Build Deepgram WebSocket URL with parameters."""
         params = [
             "model=nova-3",
-            "language=en",
+            "language={}".format(self.language or "en"),
             "smart_format=true",
             "punctuate=true",
             "interim_results=true",
-            "utterance_end_ms=1500",
+            "utterance_end_ms={}".format(UTTERANCE_END_MS),
             "vad_events=true",
             "encoding=linear16",
             "sample_rate=16000",
             "channels=1",
         ]
+        for term in self.keyterms:
+            cleaned = (term or "").strip()
+            if cleaned:
+                params.append("keyterm={}".format(quote(cleaned, safe="")))
         return f"{DEEPGRAM_WS_URL}?{'&'.join(params)}"
 
     async def _connect_and_stream(self):
@@ -97,17 +110,23 @@ class DeepgramTranscriber:
             self._ws = None
 
     async def _send_audio(self, ws):
-        """Send audio chunks from the queue to Deepgram."""
+        """Send PCM from a thread-safe queue. asyncio.Queue cannot be created off-loop."""
+        last_keep = time.monotonic()
         while self._running:
             try:
-                data = await asyncio.wait_for(self._send_queue.get(), timeout=0.5)
-                await ws.send(data)
-            except asyncio.TimeoutError:
-                # Send keepalive
+                data = self._pcm_queue.get_nowait()
+            except queue.Empty:
+                await asyncio.sleep(0.02)
+                if time.monotonic() - last_keep < 0.5:
+                    continue
                 try:
                     await ws.send(json.dumps({"type": "KeepAlive"}))
-                except:
+                    last_keep = time.monotonic()
+                except Exception:
                     break
+                continue
+            try:
+                await ws.send(data)
             except Exception:
                 break
 
@@ -125,7 +144,6 @@ class DeepgramTranscriber:
                     alternatives = channel.get("alternatives", [{}])
                     transcript = alternatives[0].get("transcript", "").strip()
                     is_final = data.get("is_final", False)
-                    speech_final = data.get("speech_final", False)
 
                     if transcript:
                         if self.on_transcript:
@@ -135,9 +153,8 @@ class DeepgramTranscriber:
                             self.accumulated_text += " " + transcript
                             self.last_speech_time = time.time()
 
-                        # If Deepgram detected end of utterance
-                        if speech_final and self.accumulated_text.strip():
-                            self._trigger_final()
+                        # speech_final fires on 1-2s breaths. Keep accumulating until
+                        # UtteranceEnd / pause_threshold so a paragraph stays one final.
 
                 elif msg_type == "UtteranceEnd":
                     if self.accumulated_text.strip():
@@ -153,7 +170,7 @@ class DeepgramTranscriber:
     def _trigger_final(self):
         """Trigger the final text callback and reset accumulator."""
         text = self.accumulated_text.strip()
-        if text and len(text) > 5:
+        if text and len(text) >= 5:
             if self.on_final_text:
                 self.on_final_text(text)
         self.accumulated_text = ""
@@ -167,15 +184,19 @@ class DeepgramTranscriber:
                 self._trigger_final()
 
     def send_audio(self, audio_bytes):
-        """Thread-safe method to queue audio for sending to Deepgram."""
-        if not self._running:
+        """Thread-safe method to queue 16 kHz PCM for Deepgram."""
+        if not self._running or not audio_bytes:
             return
-        loop = self._loop
-        sq = self._send_queue
-        if loop and sq and not loop.is_closed():
+        try:
+            self._pcm_queue.put_nowait(audio_bytes)
+        except queue.Full:
             try:
-                asyncio.run_coroutine_threadsafe(sq.put(audio_bytes), loop)
-            except Exception:
+                self._pcm_queue.get_nowait()
+            except queue.Empty:
+                pass
+            try:
+                self._pcm_queue.put_nowait(audio_bytes)
+            except queue.Full:
                 pass
 
     def _run_event_loop(self, session):
@@ -216,7 +237,11 @@ class DeepgramTranscriber:
 
         self._running = True
         self._ws = None
-        self._send_queue = asyncio.Queue()
+        while True:
+            try:
+                self._pcm_queue.get_nowait()
+            except queue.Empty:
+                break
         self.accumulated_text = ""
         self.last_speech_time = time.time()
 
@@ -249,78 +274,8 @@ class DeepgramTranscriber:
                 pass
 
         self._ws = None
-        self._send_queue = None
         self.on_status(f"[{self.source_label}] Transcriber stopped")
 
     def clear(self):
         """Clear accumulated text."""
-        self.accumulated_text = ""
-
-
-class GoogleFallbackTranscriber:
-    """
-    Fallback transcriber using Google Speech Recognition.
-    Used when Deepgram is unavailable.
-    """
-
-    def __init__(self, on_transcript=None, on_final_text=None, on_status=None,
-                 pause_threshold=2.0):
-        import speech_recognition as sr
-        self.recognizer = sr.Recognizer()
-        self.microphone = sr.Microphone()
-        self.on_transcript = on_transcript
-        self.on_final_text = on_final_text
-        self.on_status = on_status or print
-        self.pause_threshold = pause_threshold
-
-        self._running = False
-        self.accumulated_text = ""
-        self.last_speech_time = time.time()
-
-    def start(self):
-        self._running = True
-        thread = threading.Thread(target=self._listen_loop, daemon=True)
-        thread.start()
-
-    def _listen_loop(self):
-        import speech_recognition as sr
-        with self.microphone as source:
-            self.recognizer.adjust_for_ambient_noise(source, duration=1)
-            self.on_status("[FALLBACK] Google Speech ready")
-
-            while self._running:
-                try:
-                    audio = self.recognizer.listen(source, timeout=1, phrase_time_limit=3)
-                    text = self.recognizer.recognize_google(audio).strip()
-                    if text:
-                        self.accumulated_text += " " + text
-                        self.last_speech_time = time.time()
-                        if self.on_transcript:
-                            self.on_transcript(text, True)
-
-                        # Check for pause
-                        if time.time() - self.last_speech_time > self.pause_threshold:
-                            if self.on_final_text and len(self.accumulated_text.strip()) > 5:
-                                self.on_final_text(self.accumulated_text.strip())
-                            self.accumulated_text = ""
-
-                except (sr.UnknownValueError, sr.WaitTimeoutError):
-                    # Check pause on silence
-                    if (self.accumulated_text.strip() and
-                            time.time() - self.last_speech_time > self.pause_threshold):
-                        if self.on_final_text and len(self.accumulated_text.strip()) > 5:
-                            self.on_final_text(self.accumulated_text.strip())
-                        self.accumulated_text = ""
-                except Exception as e:
-                    self.on_status(f"[FALLBACK] Error: {e}")
-                    time.sleep(1)
-
-    def stop(self):
-        self._running = False
-
-    def send_audio(self, audio_bytes):
-        """No-op for fallback (uses its own mic capture)."""
-        pass
-
-    def clear(self):
         self.accumulated_text = ""

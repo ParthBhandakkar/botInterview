@@ -1,0 +1,15 @@
+diffusers==0.30.2
+accelerate==0.28.0
+numpy==1.26.4
+opencv-python==4.10.0.84
+soundfile==0.12.1
+transformers==4.44.2
+huggingface_hub==0.30.2
+librosa==0.11.0
+einops==0.8.1
+omegaconf==2.3.0
+onnxruntime==1.20.1
+tqdm==4.67.1
+Pillow==10.4.0
+scipy==1.13.1
+imageio==2.36.1

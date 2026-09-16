@@ -1,0 +1,13 @@
+.venv/
+.venv-dots/
+.venv-musetalk/
+.pip-cache/
+.pip-tmp/
+models/
+assets/identity/
+vendor/
+__pycache__/
+*.pyc
+.overlay.lock
+.env
+.env.local

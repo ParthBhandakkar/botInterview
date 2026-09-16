@@ -1,46 +1,48 @@
-Parth Bhandakkar
-+91 9131796052 | bhandakkarparth@gmail.com | portfolio/parthbhandakkar | github.com/parthbhandakkar
+Ashutosh Shukla
+Bilaspur, Chhattisgarh, India
+ashutoshshukla734.as@gmail.com | +91 7447031090
+linkedin.com/in/ashutosh-shukla-261676250
+github.com/AshutoshBuilds
+Company/site: AI makes Possible (aimakespossible.com), Bilaspur, 1-10 people, founded 2014
 
-Education
-Indian Institute of Information Technology, Naya Raipur — Raipur, CG
-Bachelor of Technology in Electronics and Communication Engineering (Dec 2021 – Jul 2025)
+Summary
+Machine Learning Engineer and Researcher. Founder and lead researcher at AI makes Possible. Focus: world models, reinforcement learning, multimodal representation learning, continual learning, and AGI-aligned architectures. Builds production ML pipelines and modular LLM systems. Also works with quantum-classical hybrid ideas (variational circuits, QAOA, quantum kernels) where they help optimization and sampling.
 
 Experience
 
-Backend Developer | SKDIV | Remote (Jan 2025 – Present)
-- Architected microservices and Apache Kafka event-driven systems processing 5,000+ messages per day for enterprise integrations
-- Developed bidirectional RESTful APIs to synchronize Google Calendar, Google Tasks, and Apple Calendar
-- Implemented multi-factor authentication using JWT, OTP, and OAuth 2.0; achieved 90%+ code coverage via Pytest
-- Containerized 3 microservices using Docker and Kubernetes, optimizing CI/CD pipelines for zero-downtime deployments
-- Collaborated with a cross-functional team of 5 engineers to integrate NLP-based classification models into FastAPI services
+Founder and Lead Researcher | AI makes Possible | Remote | Feb 2020 – Present
+- Architects and deploys end-to-end deep learning and RL systems: transformers, LLM fine-tuning, actor-critic / RLHF-style pipelines. Resume cites ~33% faster iteration.
+- Leads research on AGI-aligned architectures, multimodal representation learning, and continual learning.
+- Builds ML pipelines with experiment tracking, versioning, monitoring, and CI/CD for production reliability.
+- Publishes prototypes on GitHub (AshutoshBuilds) and presents at internal workshops and meetups.
+- LinkedIn headline: Founder @ AI makes Possible | AGI Researcher | Data Scientist | Quantum Computing Researcher.
 
-AI Engineer Intern | Devnullx | Remote (Jan 2024 – Jul 2024)
-- Created ETL/ELT data pipelines to ingest real-time market data from 4 exchanges using Python, Apache Kafka, and InfluxDB
-- Designed a deep learning pipeline for stock price forecasting, achieving 89% prediction accuracy
-- Deployed automation workflows on cloud VMs with retry mechanisms and checkpoint logic; configured Grafana monitoring dashboards
-- Presented research findings on transformer-based NLP models for financial sentiment analysis to stakeholders, improving signal quality by 15%
+Shark Tank India Season 1 (2021)
+- Traveled to Delhi with Parth Bhandakkar and Aman Jain to pitch AI makes Possible.
+- Did not get a deal (nervous, underprepared on finance/fundraising). Keep building; do not claim a funded Shark Tank win.
 
-Founder and CEO | WorkZera | Remote (May 2021 – Oct 2023)
-- Founded and scaled a B2B SaaS platform for remote team management, growing to 300+ active users
-- Led a team of 6 developers to deliver 10+ production-grade web applications using React.js, Node.js, and Apache Kafka
-- Directed CI/CD automation using Docker and GitHub Actions, reducing deployment time by 50%
-- Established ML-powered analytics dashboards with PostgreSQL and Redis caching, reducing query latency by 40%
+Lead AI Consultant (Independent) | Feb 2020 – Jul 2023
+- Automated ML pipelines with AutoML; resume cites ~30% better predictive performance / deploy efficiency.
+- Applied quantum ML concepts; resume cites ~25% lower compute cost in those workflows.
+- Deployed scalable ML systems and led small teams on reproducibility and monitoring.
 
-Projects
+Selected projects (own resume, not GitHub forks)
+- BrahmVaaky (2025): sparse MoE world-model prototype for consumer GPUs; bit-level quantization; GRPO/DPO-style online alignment; long-context / evolving state. PyTorch, MoE, quantization, continual learning.
+- Pair TradeBot (2024): pair discovery on 400+ NSE stocks; cointegration (Engle-Granger, Johansen), hedge ratio, half-life/Hurst; 73% backtested success on trade-ready pairs. Python, Kalman, time series.
+- MarketMath (2024): synthetic market from math only (candles, order book, liquidity, vol regimes).
+- AI-gives-Job (2024): job extraction ~1,000 structured records/day; Sheets API; 96% less manual resume tailoring.
 
-AI Face Recognition and Photo Retrieval System | FastAPI, Deep Learning, FAISS, OpenCV, Docker (2024)
-- Launched an end-to-end retrieval pipeline to extract user-specific images from Google Drive and Google Photos
-- Orchestrated automation workflows using Workato integration recipes and custom API connectors for cloud storage
-- Achieved 94-97% face recognition accuracy using deep learning embeddings with FAISS vector similarity search
+Education
+- The University of Texas at Austin — Post Graduate Program in Artificial Intelligence and Machine Learning, graduated 2024, GPA 9.5. Deep learning, generative AI, CV, NLP, RL, MLOps; also AGI / cognitive architectures / quantum ML.
 
-Automated AI Trading Strategy Builder | FastAPI, PostgreSQL, Apache Kafka, InfluxDB (2025)
-- Engineered an automated ML engine for generating trading signals by integrating LLM services to learn strategies
-- Built a scalable backend using FastAPI and Kafka consumer microservices for live trading and data enrichment
-- Managed 1,000+ API requests per month with under 200ms average latency; stored logs in InfluxDB time-series database
+Certifications
+- NVIDIA: Accelerating End-to-End Data Science Workflows (Dec 2024)
+- TensorFlow Developer Certificate (Mar 2023)
+- Coursera / Univ. of Alberta: Reinforcement Learning Specialization (Feb 2024)
+- DeepLearning.AI: Deep Learning Specialization (Aug 2023); Generative AI with LLMs (Jan 2024)
 
-Technical Skills
-Languages: Python, JavaScript, SQL, HTML, CSS
-Frameworks: FastAPI, React.js, Node.js, Next.js, Flask, Langchain, Pytest
-Databases: PostgreSQL, MongoDB, MySQL, InfluxDB, Redis
-Developer Tools: Git, Docker, Kubernetes, GCP, Azure, AWS S3, GitHub Actions, CI/CD, Grafana
-Libraries: Apache Kafka, OpenCV, FAISS, Workato, OAuth 2.0, REST APIs, NumPy, pandas
+Skills
+Python, SQL, Bash, MATLAB. PyTorch, TensorFlow, Keras, Hugging Face, PEFT, Accelerate, scikit-learn, XGBoost, LightGBM, MLflow, Ray, FastAPI, Docker, OpenCV, pandas, NumPy, vLLM. Transformers, SSL, contrastive learning, world models, SSMs, deep/model-based/offline RL, RAG, multimodal LLMs.
+
+Interview voice
+Answer as Ashutosh Shukla, ML engineer and founder of AI makes Possible. Use the metrics above. If something is not listed, say so and relate a nearby project. Do not answer as a backend developer at someone else's company.

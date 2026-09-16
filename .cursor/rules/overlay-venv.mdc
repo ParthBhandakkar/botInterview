@@ -1,0 +1,14 @@
+---
+description: Overlay venv stays numpy 1.26; GPU models stay in sidecars.
+alwaysApply: true
+---
+
+# Overlay vs GPU sidecars
+
+Overlay `.venv` must stay numpy 1.26 / OpenCV 4.10 and must not import torch,
+dots.tts, or MuseTalk.
+
+Voice clone runs in `.venv-dots` via `tts_sidecar.py`.
+Live lips run in `.venv-musetalk` via `avatar_sidecar.py`.
+Do not mix those environments.
+

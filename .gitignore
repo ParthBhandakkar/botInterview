@@ -30,8 +30,13 @@ wheels/
 
 # Virtual environments
 .venv/
+.venv-dots/
+.venv-musetalk/
 venv/
 ENV/
+.pip-cache/
+.pip-tmp/
+vendor/
 
 # IDE
 .idea/
@@ -49,6 +54,17 @@ Thumbs.db
 # Logs
 *.log
 logs/
+# Overlay lock
+.overlay.lock
+overlay_prefs.json
+sessions/
+sessions/auth/
+credentials.json
+token.json
+
+# Local identity + downloaded model weights (kept on disk, not in git)
+models/
+assets/identity/
 
 # Selenium/Browser
 geckodriver.log

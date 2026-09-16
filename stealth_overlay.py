@@ -20,6 +20,7 @@ WDA_MONITOR = 0x00000001
 GWL_EXSTYLE = -20
 WS_EX_TOOLWINDOW = 0x00000080  # Hide from taskbar/Alt-Tab
 WS_EX_LAYERED = 0x00080000
+WS_EX_NOACTIVATE = 0x08000000  # Clicks do not steal focus from the browser tab
 
 # Load user32.dll with error tracking
 user32 = ctypes.WinDLL('user32', use_last_error=True)
@@ -31,6 +32,88 @@ user32.SetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_long]
 user32.SetWindowLongW.restype = ctypes.c_long
 user32.GetParent.argtypes = [wintypes.HWND]
 user32.GetParent.restype = wintypes.HWND
+user32.SetWindowRgn.argtypes = [wintypes.HWND, wintypes.HRGN, wintypes.BOOL]
+user32.SetWindowRgn.restype = ctypes.c_int
+user32.GetWindowDisplayAffinity.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+user32.GetWindowDisplayAffinity.restype = wintypes.BOOL
+
+gdi32 = ctypes.WinDLL("gdi32", use_last_error=True)
+gdi32.CreateRoundRectRgn.argtypes = [
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+    ctypes.c_int,
+]
+gdi32.CreateRoundRectRgn.restype = wintypes.HRGN
+
+
+def toplevel_hwnd(inner_hwnd):
+    """Walk from a Tk child HWND to the top-level window Zoom actually captures."""
+    hwnd = int(inner_hwnd)
+    parent = user32.GetParent(hwnd)
+    while parent:
+        hwnd = int(parent)
+        parent = user32.GetParent(hwnd)
+    return hwnd
+
+
+def apply_exclude_from_capture(inner_hwnd):
+    """Hide the overlay from capture and Alt-Tab. Returns (ok, hwnd, detail)."""
+    return harden_window(inner_hwnd, no_activate=False)
+
+
+def harden_window(inner_hwnd, no_activate=False):
+    """Exclude from capture, hide from Alt-Tab, optionally skip activation."""
+    hwnd = toplevel_hwnd(inner_hwnd)
+    ok = bool(user32.SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE))
+    detail = "hidden from capture, Alt-Tab, and taskbar"
+    if not ok:
+        err = ctypes.get_last_error()
+        user32.SetWindowDisplayAffinity(hwnd, WDA_MONITOR)
+        detail = "SetWindowDisplayAffinity Win32 error {}".format(err)
+    style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+    style |= WS_EX_TOOLWINDOW
+    if no_activate:
+        style |= WS_EX_NOACTIVATE
+    else:
+        style &= ~WS_EX_NOACTIVATE
+    user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style)
+    return ok, hwnd, detail
+
+
+def set_no_activate(inner_hwnd, enabled):
+    """Toggle WS_EX_NOACTIVATE so chat can take focus while open."""
+    hwnd = toplevel_hwnd(inner_hwnd)
+    style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
+    if enabled:
+        style |= WS_EX_NOACTIVATE
+    else:
+        style &= ~WS_EX_NOACTIVATE
+    user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style)
+    return hwnd
+
+
+def capture_affinity(inner_hwnd):
+    """Current WDA flag, or 0 if the query fails."""
+    hwnd = toplevel_hwnd(inner_hwnd)
+    value = wintypes.DWORD()
+    ok = bool(user32.GetWindowDisplayAffinity(hwnd, ctypes.byref(value)))
+    return hwnd, int(value.value) if ok else 0
+
+
+def apply_round_corners(inner_hwnd, width, height, radius=16):
+    """Round an overrideredirect overlay. SetWindowRgn takes ownership of the HRGN."""
+    hwnd = toplevel_hwnd(inner_hwnd)
+    wide = max(2, int(width))
+    high = max(2, int(height))
+    rad = max(2, min(int(radius), wide // 2, high // 2))
+    ellipse = rad * 2
+    region = gdi32.CreateRoundRectRgn(0, 0, wide + 1, high + 1, ellipse, ellipse)
+    if not region:
+        return False
+    return bool(user32.SetWindowRgn(hwnd, region, True))
 
 
 class StealthOverlay(tk.Tk):
@@ -142,54 +225,21 @@ class StealthOverlay(tk.Tk):
     def _setup_stealth(self):
         """Apply Windows API stealth flags."""
         try:
-            # Get the actual top-level window handle
-            hwnd = self._get_hwnd()
-            print(f"[DEBUG] HWND obtained: {hwnd}")
-
-            # 1. Hide from screen capture (Zoom, Teams, Meet, OBS, screenshots)
-            result = user32.SetWindowDisplayAffinity(hwnd, WDA_EXCLUDEFROMCAPTURE)
-            if result:
+            self.update_idletasks()
+            ok, hwnd, detail = apply_exclude_from_capture(self.winfo_id())
+            print("[DEBUG] HWND obtained: {}".format(hwnd))
+            if ok:
                 self._update_status("● STEALTH ACTIVE — Invisible to screen capture", "#39ff14")
                 self.add_text("[STEALTH] Window hidden from screen sharing & screenshots", "system")
                 print("[DEBUG] STEALTH: WDA_EXCLUDEFROMCAPTURE set successfully")
             else:
-                error = ctypes.get_last_error()
-                print(f"[DEBUG] STEALTH: SetWindowDisplayAffinity failed, error={error}")
-                self._update_status(f"● STEALTH PARTIAL — Err {error}", "#ff9500")
-                self.add_text(f"[STEALTH] SetWindowDisplayAffinity failed (error {error}). "
-                              "Trying WDA_MONITOR fallback...", "error")
-                # Fallback: WDA_MONITOR makes it show as black rectangle in captures
-                user32.SetWindowDisplayAffinity(hwnd, WDA_MONITOR)
-
-            # 2. Hide from Alt-Tab and taskbar
-            style = user32.GetWindowLongW(hwnd, GWL_EXSTYLE)
-            user32.SetWindowLongW(hwnd, GWL_EXSTYLE, style | WS_EX_TOOLWINDOW)
-            print("[DEBUG] STEALTH: Hidden from Alt-Tab")
-
+                self._update_status("● STEALTH PARTIAL — {}".format(detail), "#ff9500")
+                self.add_text("[STEALTH] {}. Trying WDA_MONITOR fallback.".format(detail), "error")
+                print("[DEBUG] STEALTH: {}".format(detail))
         except Exception as e:
             self._update_status("● STEALTH FAILED", "#ff4444")
-            self.add_text(f"[STEALTH] Error: {e}", "error")
-            print(f"[DEBUG] STEALTH ERROR: {e}")
-
-    def _get_hwnd(self):
-        """Get the correct HWND for the tkinter window."""
-        self.update_idletasks()  # Ensure window is fully created
-        inner_hwnd = self.winfo_id()
-        print(f"[DEBUG] Inner HWND (winfo_id): {inner_hwnd}")
-
-        # Walk up to find the top-level window
-        hwnd = inner_hwnd
-        parent = user32.GetParent(hwnd)
-        while parent:
-            hwnd = parent
-            parent = user32.GetParent(hwnd)
-            print(f"[DEBUG] Walking up: hwnd={hwnd}, parent={parent}")
-
-        # For overrideredirect windows, winfo_id may already be the top-level
-        if hwnd == inner_hwnd:
-            print(f"[DEBUG] No parent found, using inner HWND directly")
-
-        return hwnd
+            self.add_text("[STEALTH] Error: {}".format(e), "error")
+            print("[DEBUG] STEALTH ERROR: {}".format(e))
 
     def _update_status(self, text, color="#555555"):
         """Update the status bar (thread-safe via after)."""
